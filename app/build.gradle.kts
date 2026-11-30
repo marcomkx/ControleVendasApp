@@ -7,12 +7,12 @@ plugins {
 
 android {
     namespace = "com.controlevendas.app"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.controlevendas.app"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 37
         versionCode = 8
         versionName = "1.7"
 
