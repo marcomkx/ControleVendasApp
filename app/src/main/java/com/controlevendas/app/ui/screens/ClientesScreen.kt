@@ -13,7 +13,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
@@ -218,14 +218,16 @@ fun ClientesScreen(
     if (clienteParaExcluir != null) {
         AlertDialog(
             onDismissRequest = { clienteParaExcluir = null },
-            title = { Text("Excluir Cliente") },
+            title = { Text("Excluir Venda") },
             text = {
-                Text("Deseja realmente excluir o cliente \"${clienteParaExcluir!!.nome}\"?\n\nTodas as ${clienteParaExcluir!!.vendas.size} venda(s) associadas a este cliente serão removidas permanentemente.")
+                Text("Deseja realmente excluir a(s) venda(s) de \"${clienteParaExcluir!!.nome}\"?")
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.excluirCliente(clienteParaExcluir!!.nome)
+                        clienteParaExcluir!!.vendas.forEach { venda ->
+                            onExcluirVenda(venda)
+                        }
                         clienteParaExcluir = null
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
@@ -308,7 +310,7 @@ fun ClienteCard(
                     ) {
                         Icon(
                             Icons.Default.DeleteOutline,
-                            contentDescription = "Excluir Cliente",
+                            contentDescription = "Excluir Venda",
                             tint = Color.Gray,
                             modifier = Modifier.size(20.dp)
                         )
@@ -322,7 +324,7 @@ fun ClienteCard(
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("Dar Baixa", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }

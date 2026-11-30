@@ -20,13 +20,19 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.NightsStay
@@ -60,6 +66,7 @@ import com.controlevendas.app.ui.components.NovaVendaDialog
 import com.controlevendas.app.ui.components.PagamentoDialog
 import com.controlevendas.app.ui.screens.ClientesScreen
 import com.controlevendas.app.ui.screens.DashboardScreen
+import com.controlevendas.app.ui.screens.RelatorioMensalScreen
 import com.controlevendas.app.ui.screens.VendasListScreen
 import com.controlevendas.app.ui.theme.ControleVendasTheme
 import com.controlevendas.app.ui.theme.TemaModo
@@ -107,7 +114,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 ControleVendasTheme(modoTema = modoTema) {
                 var abaSelecionada by remember { mutableIntStateOf(0) } // 0: Vendas, 1: Clientes, 2: Resumo
-                val pagerState = rememberPagerState(initialPage = abaSelecionada, pageCount = { 3 })
+                val pagerState = rememberPagerState(initialPage = abaSelecionada, pageCount = { 4 })
                 LaunchedEffect(pagerState.currentPage) {
                     abaSelecionada = pagerState.currentPage
                 }
@@ -127,7 +134,6 @@ class MainActivity : ComponentActivity() {
                 var showTemaDialog by remember { mutableStateOf(false) }
                 var showGerenciarMesesDialog by remember { mutableStateOf(false) }
                 var showCriarMesDialog by remember { mutableStateOf(false) }
-                var novoMesInput by remember { mutableStateOf("") }
                 var mesParaEditar by remember { mutableStateOf<String?>(null) }
                 var editarMesInput by remember { mutableStateOf("") }
                 var mesParaExcluir by remember { mutableStateOf<String?>(null) }
@@ -179,7 +185,8 @@ class MainActivity : ComponentActivity() {
                             title = {
                                 val titleText = when (abaSelecionada) {
                                     0 -> "VENDAS REALIZADAS"
-                                    1 -> "CLIENTES E PRODUTOS"
+                                    1 -> "RELATÓRIO MENSAL"
+                                    2 -> "CLIENTES E PEÇAS"
                                     else -> "RESUMO FINANCEIRO"
                                 }
                                 Text(
@@ -248,8 +255,23 @@ class MainActivity : ComponentActivity() {
                                 onClick = {
                                     coroutineScope.launch { pagerState.animateScrollToPage(1) }
                                 },
-                                icon = { Icon(Icons.Default.Group, contentDescription = "Clientes e Produtos") },
-                                label = { Text("Clientes e Produtos", fontSize = 10.sp, maxLines = 1, fontWeight = if (abaSelecionada == 1) FontWeight.Bold else FontWeight.Normal) },
+                                icon = { Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = "Relatório Mensal") },
+                                label = {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                            "Relatório",
+                                            fontSize = 10.sp,
+                                            maxLines = 1,
+                                            fontWeight = if (abaSelecionada == 1) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                        Text(
+                                            "Mensal",
+                                            fontSize = 9.sp,
+                                            maxLines = 1,
+                                            fontWeight = if (abaSelecionada == 1) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                    }
+                                },
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = MaterialTheme.colorScheme.primary,
                                     selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -261,8 +283,36 @@ class MainActivity : ComponentActivity() {
                                 onClick = {
                                     coroutineScope.launch { pagerState.animateScrollToPage(2) }
                                 },
-                                icon = { Icon(Icons.Default.Insights, contentDescription = "Resumo") },
-                                label = { Text("Resumo", fontWeight = if (abaSelecionada == 2) FontWeight.Bold else FontWeight.Normal) },
+                                icon = { Icon(Icons.Default.Group, contentDescription = "Clientes e Peças") },
+                                label = {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                            "Clientes",
+                                            fontSize = 10.sp,
+                                            maxLines = 1,
+                                            fontWeight = if (abaSelecionada == 2) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                        Text(
+                                            "e Peças",
+                                            fontSize = 9.sp,
+                                            maxLines = 1,
+                                            fontWeight = if (abaSelecionada == 2) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                    }
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = Color(0xFFFCE4EC)
+                                )
+                            )
+                            NavigationBarItem(
+                                selected = abaSelecionada == 3,
+                                onClick = {
+                                    coroutineScope.launch { pagerState.animateScrollToPage(3) }
+                                },
+                                icon = { Icon(Icons.Default.BarChart, contentDescription = "Resumo") },
+                                label = { Text("Resumo", fontWeight = if (abaSelecionada == 3) FontWeight.Bold else FontWeight.Normal) },
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = MaterialTheme.colorScheme.primary,
                                     selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -439,7 +489,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
                                         NavigationDrawerItem(
-                                            icon = { Icon(Icons.Default.Insights, contentDescription = null, tint = drawerContentColor) },
+                                            icon = { Icon(Icons.Default.History, contentDescription = null, tint = drawerContentColor) },
                                             label = { Text("Verificar atualizações", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = drawerContentColor) },
                                             selected = false,
                                             onClick = {
@@ -473,8 +523,9 @@ class MainActivity : ComponentActivity() {
                                             viewModel.excluirVenda(venda)
                                         }
                                     )
-                                    1 -> GerenciarClientesProdutosScreen(viewModel = viewModel)
-                                    2 -> DashboardScreen(viewModel = viewModel)
+                                    1 -> RelatorioMensalScreen(viewModel = viewModel)
+                                    2 -> GerenciarClientesProdutosScreen(viewModel = viewModel)
+                                    3 -> DashboardScreen(viewModel = viewModel)
                                 }
                             }
                         }
@@ -585,7 +636,7 @@ class MainActivity : ComponentActivity() {
                                     ) {
                                         Icon(Icons.Default.Add, contentDescription = null)
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Criar Mês em Branco")
+                                        Text("Adicionar Novo Mês")
                                     }
 
                                     if (mesesDisponiveis.isEmpty()) {
@@ -638,44 +689,101 @@ class MainActivity : ComponentActivity() {
                         )
                     }
 
-                    // Diálogo para Criar Mês em Branco
+                    // Diálogo para Criar Mês em Branco (Calendário de Mês e Ano)
                     if (showCriarMesDialog) {
+                        var selectedYearForCreation by remember { mutableIntStateOf(java.time.LocalDate.now().year) }
                         AlertDialog(
                             onDismissRequest = { showCriarMesDialog = false },
-                            title = { Text("Criar Mês em Branco") },
+                            title = { Text("🗓️ Criar Mês em Branco") },
                             text = {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("Digite a referência do novo mês (ex: JANEIRO/2027):")
-                                    OutlinedTextField(
-                                        value = novoMesInput,
-                                        onValueChange = { novoMesInput = it },
-                                        singleLine = true,
-                                        label = { Text("Mês/Ano") },
-                                        placeholder = { Text("JANEIRO/2027") },
-                                        supportingText = {
-                                            if (novoMesInput.isNotBlank() && !novoMesInput.contains("/")) {
-                                                Text("É obrigatório o uso da barra (/)", color = MaterialTheme.colorScheme.error)
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                            },
-                            confirmButton = {
-                                Button(
-                                    onClick = {
-                                        if (novoMesInput.isNotBlank() && novoMesInput.contains("/")) {
-                                            viewModel.criarMesEmBranco(novoMesInput.trim().uppercase())
-                                            novoMesInput = ""
-                                            showCriarMesDialog = false
-                                            Toast.makeText(context, "Mês em branco criado com sucesso!", Toast.LENGTH_SHORT).show()
-                                        }
-                                    },
-                                    enabled = novoMesInput.isNotBlank() && novoMesInput.contains("/")
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text("Criar")
+                                    Text(
+                                        "Selecione o ano e o mês desejado:",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+
+                                    // Seletor de Ano
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        IconButton(onClick = { selectedYearForCreation-- }) {
+                                            Icon(Icons.Default.ChevronLeft, contentDescription = "Ano anterior")
+                                        }
+                                        Text(
+                                            text = selectedYearForCreation.toString(),
+                                            style = MaterialTheme.typography.titleLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        IconButton(onClick = { selectedYearForCreation++ }) {
+                                            Icon(Icons.Default.ChevronRight, contentDescription = "Próximo ano")
+                                        }
+                                    }
+
+                                    // Grade de Meses (3 colunas x 4 linhas)
+                                    val mesesList = listOf(
+                                        "JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL",
+                                        "MAIO", "JUNHO", "JULHO", "AGOSTO",
+                                        "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"
+                                    )
+
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        for (row in mesesList.chunked(3)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                for (mes in row) {
+                                                    val mesCompleto = "$mes/$selectedYearForCreation"
+                                                    val jaExiste = mesesDisponiveis.contains(mesCompleto)
+
+                                                    OutlinedButton(
+                                                        onClick = {
+                                                            if (jaExiste) {
+                                                                Toast.makeText(context, "O mês $mesCompleto já está cadastrado!", Toast.LENGTH_SHORT).show()
+                                                            } else {
+                                                                viewModel.criarMesEmBranco(mesCompleto)
+                                                                showCriarMesDialog = false
+                                                                showGerenciarMesesDialog = false
+                                                                Toast.makeText(context, "Mês em branco criado com sucesso!", Toast.LENGTH_SHORT).show()
+                                                            }
+                                                        },
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .height(44.dp),
+                                                        colors = ButtonDefaults.outlinedButtonColors(
+                                                            containerColor = if (jaExiste) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f) else Color.Transparent
+                                                        ),
+                                                        border = BorderStroke(
+                                                            width = 1.dp,
+                                                            color = if (jaExiste) MaterialTheme.colorScheme.outline.copy(alpha = 0.5f) else MaterialTheme.colorScheme.primary
+                                                        )
+                                                    ) {
+                                                        Text(
+                                                            text = mes,
+                                                            fontSize = 11.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            maxLines = 1,
+                                                            color = if (jaExiste) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.primary
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             },
+                            confirmButton = {},
                             dismissButton = {
                                 TextButton(onClick = { showCriarMesDialog = false }) {
                                     Text("Cancelar")
