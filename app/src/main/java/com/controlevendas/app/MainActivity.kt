@@ -32,6 +32,9 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Menu
@@ -138,6 +141,8 @@ class MainActivity : ComponentActivity() {
                 var editarMesInput by remember { mutableStateOf("") }
                 var mesParaExcluir by remember { mutableStateOf<String?>(null) }
                 var mesParaExcluirSegundaEtapa by remember { mutableStateOf<String?>(null) }
+var showBackupDialog by remember { mutableStateOf(false) }
+var showConfirmRestaurarWarning by remember { mutableStateOf(false) }
 
                 var vendasImportadasDoArquivo by remember { mutableStateOf<List<Venda>>(emptyList()) }
                 var showConfirmImportacaoArquivo by remember { mutableStateOf(false) }
@@ -176,6 +181,14 @@ class MainActivity : ComponentActivity() {
                         } else {
                             Toast.makeText(context, "Erro ao exportar planilha.", Toast.LENGTH_SHORT).show()
                         }
+                    }
+                }
+
+                val restoreBackupLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.GetContent()
+                ) { uri ->
+                    if (uri != null) {
+                        viewModel.restaurarBancoDeDados(context, uri)
                     }
                 }
 
@@ -488,6 +501,21 @@ class MainActivity : ComponentActivity() {
                                                 )
                                             }
                                         }
+                                        NavigationDrawerItem(
+                                            icon = { Icon(Icons.Default.Storage, contentDescription = null, tint = drawerContentColor) },
+                                            label = { Text("Backup", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = drawerContentColor) },
+                                            selected = false,
+                                            onClick = {
+                                                coroutineScope.launch { drawerState.close() }
+                                                showBackupDialog = true
+                                            },
+                                            colors = NavigationDrawerItemDefaults.colors(
+                                                unselectedContainerColor = Color.Transparent,
+                                                unselectedTextColor = drawerContentColor,
+                                                unselectedIconColor = drawerContentColor
+                                            ),
+                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                                        )
                                         NavigationDrawerItem(
                                             icon = { Icon(Icons.Default.History, contentDescription = null, tint = drawerContentColor) },
                                             label = { Text("Verificar atualizações", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = drawerContentColor) },
@@ -893,6 +921,73 @@ class MainActivity : ComponentActivity() {
                             },
                             dismissButton = {
                                 TextButton(onClick = { mesParaExcluirSegundaEtapa = null }) {
+                                    Text("Cancelar")
+                                }
+                            }
+                        )
+                    }
+
+                    // Diálogo de Gerenciamento de Backup
+                    if (showBackupDialog) {
+                        AlertDialog(
+                            onDismissRequest = { showBackupDialog = false },
+                            title = { Text("💾 Gerenciar Backup") },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text("Escolha a operação de backup desejada:")
+                                    Button(
+                                        onClick = {
+                                            showBackupDialog = false
+                                            viewModel.exportarBancoParaDownloads(context)
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Icon(Icons.Default.Save, contentDescription = null)
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Criar Backup (.db)")
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            showBackupDialog = false
+                                            showConfirmRestaurarWarning = true
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Icon(Icons.Default.Restore, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Restaurar Backup (.db)", color = MaterialTheme.colorScheme.error)
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { showBackupDialog = false }) {
+                                    Text("Fechar")
+                                }
+                            }
+                        )
+                    }
+
+                    // Aviso de Substituição de Dados ao Restaurar Backup
+                    if (showConfirmRestaurarWarning) {
+                        AlertDialog(
+                            onDismissRequest = { showConfirmRestaurarWarning = false },
+                            title = { Text("⚠️ Atenção: Substituição de Dados") },
+                            text = {
+                                Text("A restauração de um arquivo de backup irá **substituir todos os dados atuais** do aplicativo pelos dados contidos no arquivo selecionado. Os dados atuais serão perdidos.\n\nDeseja continuar?")
+                            },
+                            confirmButton = {
+                                Button(
+                                    onClick = {
+                                        showConfirmRestaurarWarning = false
+                                        restoreBackupLauncher.launch("*/*")
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                                ) {
+                                    Text("Sim, Continuar", color = MaterialTheme.colorScheme.onError)
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showConfirmRestaurarWarning = false }) {
                                     Text("Cancelar")
                                 }
                             }

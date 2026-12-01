@@ -16,7 +16,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
 import java.net.URLEncoder
 import java.text.NumberFormat
 import java.util.Locale
@@ -493,6 +497,64 @@ class VendasViewModel(private val repository: VendaRepository) : ViewModel() {
     fun compartilharCardCliente(context: Context, cliente: ClienteResumo) {
         viewModelScope.launch {
             com.controlevendas.app.utils.ClienteCardImageUtils.gerarECompartilharCard(context, cliente)
+        }
+    }
+
+    fun exportarBancoParaDownloads(context: Context) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val dbFile = context.getDatabasePath("controle_vendas.db")
+                if (dbFile.exists()) {
+                    val downloadDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+                    if (!downloadDir.exists()) {
+                        downloadDir.mkdirs()
+                    }
+                    val destFile = File(downloadDir, "controle_vendas_backup.db")
+                    dbFile.copyTo(destFile, overwrite = true)
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, "Backup salvo em Downloads/controle_vendas_backup.db", Toast.LENGTH_LONG).show()
+                    }
+                } else {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, "Arquivo de banco de dados não encontrado", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, "Erro ao exportar banco: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    fun restaurarBancoDeDados(context: Context, uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                com.controlevendas.app.data.database.AppDatabase.getDatabase(context).close()
+
+                val dbFile = context.getDatabasePath("controle_vendas.db")
+                val walFile = File(dbFile.path + "-wal")
+                val shmFile = File(dbFile.path + "-shm")
+
+                if (walFile.exists()) walFile.delete()
+                if (shmFile.exists()) shmFile.delete()
+
+                context.contentResolver.openInputStream(uri)?.use { inputStream ->
+                    FileOutputStream(dbFile).use { outputStream ->
+                        inputStream.copyTo(outputStream)
+                    }
+                }
+
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, "Backup restaurado com sucesso! Reinicie o aplicativo.", Toast.LENGTH_LONG).show()
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, "Erro ao restaurar backup: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                }
+            }
         }
     }
 }
