@@ -26,7 +26,7 @@ import java.util.Locale
 fun RelatorioMensalScreen(
     viewModel: VendasViewModel,
 ) {
-    val vendas by viewModel.vendasFiltradas.collectAsState()
+    val vendas by viewModel.todasVendas.collectAsState()
     val filtroMes by viewModel.filtroMes.collectAsState()
     val mesesDisponiveis by viewModel.mesesDisponiveis.collectAsState()
 
