@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
+import java.util.Locale
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -33,7 +34,10 @@ import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Insights
@@ -143,6 +147,8 @@ class MainActivity : ComponentActivity() {
                 var mesParaExcluirSegundaEtapa by remember { mutableStateOf<String?>(null) }
 var showBackupDialog by remember { mutableStateOf(false) }
 var showConfirmRestaurarWarning by remember { mutableStateOf(false) }
+var showPlanilhasDialog by remember { mutableStateOf(false) }
+var showSobreDialog by remember { mutableStateOf(false) }
 
                 var vendasImportadasDoArquivo by remember { mutableStateOf<List<Venda>>(emptyList()) }
                 var showConfirmImportacaoArquivo by remember { mutableStateOf(false) }
@@ -413,42 +419,12 @@ var showConfirmRestaurarWarning by remember { mutableStateOf(false) }
                                         )
                                         HorizontalDivider(color = drawerContentColor.copy(alpha = 0.2f), modifier = Modifier.padding(vertical = 8.dp))
                                         NavigationDrawerItem(
-                                            icon = { Icon(Icons.Default.Share, contentDescription = null, tint = drawerContentColor) },
-                                            label = { Text("Exportar para Google Planilhas", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = drawerContentColor) },
+                                            icon = { Icon(Icons.Default.TableChart, contentDescription = null, tint = drawerContentColor) },
+                                            label = { Text("Planilhas", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = drawerContentColor) },
                                             selected = false,
                                             onClick = {
                                                 coroutineScope.launch { drawerState.close() }
-                                                ExcelUtils.abrirNoGooglePlanilhasOuCompartilhar(context, todasVendas)
-                                            },
-                                            colors = NavigationDrawerItemDefaults.colors(
-                                                unselectedContainerColor = Color.Transparent,
-                                                unselectedTextColor = drawerContentColor,
-                                                unselectedIconColor = drawerContentColor
-                                            ),
-                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                                        )
-                                        NavigationDrawerItem(
-                                            icon = { Icon(Icons.Default.FileDownload, contentDescription = null, tint = drawerContentColor) },
-                                            label = { Text("Salvar Planilha (.xlsx)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = drawerContentColor) },
-                                            selected = false,
-                                            onClick = {
-                                                coroutineScope.launch { drawerState.close() }
-                                                exportLauncher.launch("Controle_de_Vendas.xlsx")
-                                            },
-                                            colors = NavigationDrawerItemDefaults.colors(
-                                                unselectedContainerColor = Color.Transparent,
-                                                unselectedTextColor = drawerContentColor,
-                                                unselectedIconColor = drawerContentColor
-                                            ),
-                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                                        )
-                                        NavigationDrawerItem(
-                                            icon = { Icon(Icons.Default.FileUpload, contentDescription = null, tint = drawerContentColor) },
-                                            label = { Text("Importar Planilha do Dispositivo", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = drawerContentColor) },
-                                            selected = false,
-                                            onClick = {
-                                                coroutineScope.launch { drawerState.close() }
-                                                filePickerLauncher.launch("*/*")
+                                                showPlanilhasDialog = true
                                             },
                                             colors = NavigationDrawerItemDefaults.colors(
                                                 unselectedContainerColor = Color.Transparent,
@@ -523,6 +499,21 @@ var showConfirmRestaurarWarning by remember { mutableStateOf(false) }
                                             onClick = {
                                                 coroutineScope.launch { drawerState.close() }
                                                 viewModel.verificarAtualizacao(context, manual = true)
+                                            },
+                                            colors = NavigationDrawerItemDefaults.colors(
+                                                unselectedContainerColor = Color.Transparent,
+                                                unselectedTextColor = drawerContentColor,
+                                                unselectedIconColor = drawerContentColor
+                                            ),
+                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                                        )
+                                        NavigationDrawerItem(
+                                            icon = { Icon(Icons.Default.Info, contentDescription = null, tint = drawerContentColor) },
+                                            label = { Text("Sobre", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = drawerContentColor) },
+                                            selected = false,
+                                            onClick = {
+                                                coroutineScope.launch { drawerState.close() }
+                                                showSobreDialog = true
                                             },
                                             colors = NavigationDrawerItemDefaults.colors(
                                                 unselectedContainerColor = Color.Transparent,
@@ -922,6 +913,118 @@ var showConfirmRestaurarWarning by remember { mutableStateOf(false) }
                             dismissButton = {
                                 TextButton(onClick = { mesParaExcluirSegundaEtapa = null }) {
                                     Text("Cancelar")
+                                }
+                            }
+                        )
+                    }
+
+                    // Diálogo de Gerenciamento de Planilhas
+                    if (showPlanilhasDialog) {
+                        AlertDialog(
+                            onDismissRequest = { showPlanilhasDialog = false },
+                            title = { Text("📊 Gerenciar Planilhas") },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text("Escolha a operação de planilha desejada:")
+                                    Button(
+                                        onClick = {
+                                            showPlanilhasDialog = false
+                                            ExcelUtils.abrirNoGooglePlanilhasOuCompartilhar(context, todasVendas)
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Icon(Icons.Default.Share, contentDescription = null)
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Exportar para Google Planilhas")
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            showPlanilhasDialog = false
+                                            exportLauncher.launch("Controle_de_Vendas.xlsx")
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Icon(Icons.Default.Save, contentDescription = null)
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Salvar Planilha (.xlsx)")
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            showPlanilhasDialog = false
+                                            filePickerLauncher.launch("*/*")
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Icon(Icons.Default.Download, contentDescription = null)
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Importar Planilha Existente")
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { showPlanilhasDialog = false }) {
+                                    Text("Fechar")
+                                }
+                            }
+                        )
+                    }
+
+                    // Diálogo Sobre
+                    if (showSobreDialog) {
+                        val versaoApp = remember {
+                            try {
+                                val pInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+                                val vName = pInfo.versionName ?: "1.7"
+                                val vCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                                    pInfo.longVersionCode
+                                } else {
+                                    @Suppress("DEPRECATION")
+                                    pInfo.versionCode.toLong()
+                                }
+                                "$vName (Code $vCode)"
+                            } catch (_: Exception) {
+                                "1.7"
+                            }
+                        }
+
+                        val dbSize = remember {
+                            try {
+                                val dbFile = context.getDatabasePath("controle_vendas.db")
+                                if (dbFile.exists()) {
+                                    val bytes = dbFile.length()
+                                    val kb = bytes / 1024.0
+                                    if (kb > 1024) {
+                                        String.format(Locale.forLanguageTag("pt-BR"), "%.2f MB", kb / 1024.0)
+                                    } else {
+                                        String.format(Locale.forLanguageTag("pt-BR"), "%.2f KB", kb)
+                                    }
+                                } else {
+                                    "0 KB"
+                                }
+                            } catch (_: Exception) {
+                                "Desconhecido"
+                            }
+                        }
+
+                        AlertDialog(
+                            onDismissRequest = { showSobreDialog = false },
+                            title = { Text("ℹ️ Sobre o Aplicativo") },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("Controle de Vendas Cris", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                                    Text("• Versão: $versaoApp")
+                                    Text("• Tamanho do Banco Local: $dbSize")
+                                    Text("• Armazenamento: SQLite / Room Database")
+                                    Text("• Repositório Git: GitHub (marcomkx/ControleVendasApp)")
+                                    Text("• Tecnologias: Jetpack Compose, Material 3, Apache POI e Android Print API")
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text("Aplicativo desenvolvido para gerenciamento profissional de vendas, controle de pagamentos e relatórios mensais.", fontSize = 12.sp, color = Color.Gray)
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { showSobreDialog = false }) {
+                                    Text("Fechar")
                                 }
                             }
                         )
