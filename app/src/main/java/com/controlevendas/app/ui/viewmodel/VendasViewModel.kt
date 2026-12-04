@@ -503,6 +503,13 @@ class VendasViewModel(private val repository: VendaRepository) : ViewModel() {
     fun exportarBancoParaDownloads(context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                try {
+                    val db = com.controlevendas.app.data.database.AppDatabase.getDatabase(context)
+                    db.query("PRAGMA wal_checkpoint(FULL);", null).close()
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+
                 val dbFile = context.getDatabasePath("controle_vendas.db")
                 if (dbFile.exists()) {
                     val downloadDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
@@ -547,7 +554,17 @@ class VendasViewModel(private val repository: VendaRepository) : ViewModel() {
                 }
 
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(context, "Backup restaurado com sucesso! Reinicie o aplicativo.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "Backup restaurado com sucesso! Reiniciando...", Toast.LENGTH_LONG).show()
+                }
+
+                kotlinx.coroutines.delay(1000)
+                val packageManager = context.packageManager
+                val intent = packageManager.getLaunchIntentForPackage(context.packageName)
+                if (intent != null) {
+                    val componentName = intent.component
+                    val mainIntent = Intent.makeRestartActivityTask(componentName)
+                    context.startActivity(mainIntent)
+                    Runtime.getRuntime().exit(0)
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
