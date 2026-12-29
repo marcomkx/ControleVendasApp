@@ -84,6 +84,7 @@ fun NovaVendaDialog(
     var expandedCliente by remember { mutableStateOf(false) }
     var expandedProduto by remember { mutableStateOf(false) }
     var expandedMes by remember { mutableStateOf(false) }
+    var showConfirmSair by remember { mutableStateOf(false) }
 
     val sugestoesClientesFiltradas = remember(cliente, sugestoesClientes) {
         if (cliente.isBlank()) {
@@ -112,9 +113,16 @@ fun NovaVendaDialog(
 
     val formatador = NumberFormat.getCurrencyInstance(Locale("pt", "BR"))
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
+    Box {
+        AlertDialog(
+            onDismissRequest = {
+                if (itensCarrinho.isNotEmpty()) {
+                    showConfirmSair = true
+                } else {
+                    onDismiss()
+                }
+            },
+            title = {
             Text(
                 text = if (loteInicial.isEmpty()) "Nova Venda" else "Editar Venda",
                 fontWeight = FontWeight.Bold
@@ -395,9 +403,42 @@ fun NovaVendaDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = {
+                    if (itensCarrinho.isNotEmpty()) {
+                        showConfirmSair = true
+                    } else {
+                        onDismiss()
+                    }
+                }
+            ) {
                 Text("Cancelar")
             }
         }
     )
+
+        if (showConfirmSair) {
+            AlertDialog(
+                onDismissRequest = { showConfirmSair = false },
+                title = { Text("⚠️ Descartar Venda?") },
+                text = { Text("Você adicionou itens no carrinho. Deseja realmente sair e descartar esta venda?") },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showConfirmSair = false
+                            onDismiss()
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    ) {
+                        Text("Sim, Descartar", color = MaterialTheme.colorScheme.onError)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showConfirmSair = false }) {
+                        Text("Continuar Editando")
+                    }
+                }
+            )
+        }
+    }
 }
